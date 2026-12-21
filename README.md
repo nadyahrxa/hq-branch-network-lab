@@ -1,10 +1,12 @@
 # HQ and Branch Network Lab
 
-**Nadyah Rizky Amelia** · Cisco Packet Tracer · Personal project
+Cisco Packet Tracer lab connecting a head office (HQ) and a branch. IT and Operations use separate VLANs, and both sites can reach a web server on a simulated ISP network. The lab tests how traffic reroutes when a switch trunk or router link fails.
 
-I built a two-site network to connect a head office and a branch, separate IT and Operations into VLANs, and give both sites access to a web server on a simulated ISP network. I also tested what happened when an active switch trunk or an internal router link went down.
+### Key results
 
-**Result:** All four PCs reached the simulated ISP web server. When the direct HQ–Transit link was shut down, the HQ trace reached the same server in five hops through the branch. After recovery, the trace returned to four hops. The Operations PC continued to reach WEB-ISP while access to the internal branch portal was blocked.
+- All four PCs could open the simulated ISP web server, WEB-ISP.
+- When the direct HQ–Transit link went down, traffic from HQ reached WEB-ISP through the branch in five hops. The direct path returned to four hops after recovery.
+- During the backup-path test, the Operations PC could still reach WEB-ISP. The access control list (ACL) blocked its traffic to the internal branch portal.
 
 ## Contents
 
@@ -29,7 +31,7 @@ The HQ LAN uses VLAN 10 for IT and VLAN 20 for Operations. The branch LAN uses V
 | --- | --- |
 | R-HQ | Default gateway for VLANs 10 and 20, DHCP server, and inbound Operations ACL |
 | R-BR | Default gateway for VLAN 30 and DHCP relay |
-| R-TRANSIT | OSPF default-route originator, PAT router, and eBGP peer |
+| R-TRANSIT | Advertises the default route in OSPF, translates outbound traffic using PAT, and peers with R-ISP using eBGP |
 | R-ISP | Simulated ISP router and gateway for WEB-ISP |
 | SWITCH-HQ and SWITCH-HQ-2 | HQ access switching and redundant VLAN 10 trunks |
 | SWITCH-BR | Access switching for the branch LAN |
@@ -53,7 +55,7 @@ The HQ LAN uses VLAN 10 for IT and VLAN 20 for Operations. The branch LAN uses V
 | Feature | Configuration in this lab |
 | --- | --- |
 | VLANs and inter-VLAN routing | The HQ switch-to-router trunk carries VLANs 10 and 20. R-HQ routes between them using 802.1Q subinterfaces Gi0/0.10 and Gi0/0.20. |
-| STP | Two trunks carry VLAN 10 between the HQ switches. I checked which port forwarded and shut it down to test the other trunk. |
+| STP | Two trunks carry VLAN 10 between the HQ switches. When the forwarding trunk was disabled, STP moved the backup trunk into forwarding state. |
 | OSPF area 0 | Process 1 runs over the internal router triangle. The direct HQ–Branch link has cost 10. Each leg through R-TRANSIT has cost 50. |
 | DHCP and relay | R-HQ hosts the three DHCP pools. R-BR Gi0/0 relays requests to `192.168.10.1`. |
 | Branch portal ACL | `OPS-PORTAL` is inbound on R-HQ Gi0/0.20. It drops IP traffic from `192.168.20.0/24` to `192.168.30.20` and permits other IP traffic. |
@@ -121,9 +123,9 @@ The upper trace reaches the same server in five hops via R-BR. The lower trace r
 
 ## Troubleshooting and lessons
 
-- **Check the neighbor before the route.** During the first HQ–Branch failover test, R-TRANSIT could ping R-BR on their shared subnet, but R-BR was missing from the OSPF neighbor list. After fixing OSPF on that link, I checked the next hop and repeated the traffic tests.
-- **Put the ACL where Operations traffic enters the router.** Applying it inbound on Gi0/0.20 kept the same portal policy when the WAN path changed. I verified both the denied portal request and the allowed request to WEB-ISP.
-- **Match the client test to router evidence.** The DHCP lease and PAT table identify which client received an address and how its TCP session reached the simulated ISP.
+- **OSPF neighbor check.** During the first HQ–Branch failover test, R-TRANSIT could ping R-BR on the directly connected subnet while the OSPF neighbor entry was still missing. After correcting the OSPF configuration on that link, the next hop and end-to-end reachability were verified again.
+- **ACL placement.** Applying the ACL inbound on Gi0/0.20 kept the access policy in effect when the WAN path changed. The tests confirmed that Operations traffic to the branch portal was blocked and traffic to WEB-ISP was allowed.
+- **Client and router verification.** The DHCP binding confirmed the branch PC’s address. The PAT table showed how R-TRANSIT translated that PC’s TCP connection to WEB-ISP.
 
 This simulation uses one ISP uplink. The tests show reachability after routing settled. Convergence time, throughput, and packet loss during the transition were outside the scope.
 
