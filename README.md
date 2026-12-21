@@ -67,6 +67,7 @@ The HQ LAN uses VLAN 10 for IT and VLAN 20 for Operations. The branch LAN uses V
 | Path | Contents |
 | --- | --- |
 | `README.md` | Topology, addressing plan, and lab results |
+| [HQ-Branch-OSPF-Failover-Final.pkt](HQ-Branch-OSPF-Failover-Final.pkt) | Final Cisco Packet Tracer lab file |
 | `configuration.md` | Configuration excerpts and device verification commands |
 | `images/` | Cropped Packet Tracer evidence linked below |
 
@@ -128,6 +129,4 @@ This simulation uses one ISP uplink. The tests show reachability after routing s
 
 ## Open the lab
 
-Open the saved project `.pkt` in Cisco Packet Tracer. Start with `show ip route` on R-HQ and R-BR, then open `http://203.0.113.10` from PC-BR and check `show ip nat translations` on R-TRANSIT. The [verification command list](configuration.md#verification-commands) maps the other checks to their devices.
-
-For a reproducible repository, place the saved Packet Tracer project beside this README. The configuration notes provide the settings and commands used for verification.
+Download [HQ-Branch-OSPF-Failover-Final.pkt](HQ-Branch-OSPF-Failover-Final.pkt) from this repository and open it in Cisco Packet Tracer. Start with `show ip route` on R-HQ and R-BR, then open `http://203.0.113.10` from PC-BR and check `show ip nat translations` on R-TRANSIT. The [verification command list](configuration.md#verification-commands) maps the other checks to their devices.
