@@ -36,7 +36,7 @@ The HQ LAN uses VLAN 10 for IT and VLAN 20 for Operations. The branch LAN uses V
 | SWITCH-HQ and SWITCH-HQ-2 | HQ access switching and redundant VLAN 10 trunks |
 | SWITCH-BR | Access switching for the branch LAN |
 
-| Segment | Network | Gateway | Observed clients or server |
+| Segment | Network | Gateway | Final test addresses |
 | --- | --- | --- | --- |
 | HQ IT, VLAN 10 | `192.168.10.0/24` | `192.168.10.1` | PC-IT-1 `192.168.10.21`, PC-IT-2 `192.168.10.22` |
 | HQ Operations, VLAN 20 | `192.168.20.0/24` | `192.168.20.1` | PC-OPS `192.168.20.21` |
@@ -75,6 +75,8 @@ The HQ LAN uses VLAN 10 for IT and VLAN 20 for Operations. The branch LAN uses V
 
 ## Verification
 
+The three early switching and routing captures were taken before the final DHCP tests. They show PC-OPS at `192.168.20.11` (inter-VLAN ping), PC-BR at `192.168.30.11` (HQ–Branch traceroute), and PC-IT-1 at `192.168.10.11` (STP ping). The addressing table lists the later leases ending in `.21` and `.22`, as shown in the [DHCP bindings](images/dhcp-bindings.png).
+
 | Test | Observed result | Evidence |
 | --- | --- | --- |
 | Inter-VLAN connectivity | The IT PC reached the Operations PC after routing was configured. | [Before and after](images/inter-vlan.png) |
@@ -85,7 +87,7 @@ The HQ LAN uses VLAN 10 for IT and VLAN 20 for Operations. The branch LAN uses V
 | eBGP route exchange | Each router learned the other router's loopback and received all five ping replies. | [R-TRANSIT](images/bgp-transit.png), [R-ISP](images/bgp-isp.png) |
 | Branch PAT and web access | PC-BR opened WEB-ISP. R-TRANSIT translated `192.168.30.21:1026` to `10.0.0.13:1029` for `203.0.113.10:80`. | [Browser](images/branch-web.png), [PAT table](images/branch-pat.png) |
 | Portal access policy | PC-IT-1 reached the internal portal. PC-OPS timed out on the portal and opened WEB-ISP during the backup-path test. The ACL logged deny matches. | [ACL and counters](images/portal-acl.png) |
-| ISP path failover and recovery | PC-IT-1 reached WEB-ISP in five hops over the backup path and four hops after the direct link returned. | [Traceroute comparison](images/isp-failover.png) |
+| HQ–Transit link failover and recovery | PC-IT-1 reached WEB-ISP in five hops over the backup path and four hops after the direct link returned. | [Traceroute comparison](images/isp-failover.png) |
 
 ## End-to-end testing
 
@@ -115,9 +117,9 @@ The browser loaded `203.0.113.10`. On R-TRANSIT, the TCP entry shows `192.168.30
 
 ![R-TRANSIT TCP translations with Branch client and WEB-ISP destination](images/branch-pat.png)
 
-### 4. HQ keeps reaching WEB-ISP during failover
+### 4. HQ–Transit link failover
 
-The upper trace reaches the same server in five hops via R-BR. The lower trace returns to four hops after the direct link is restored.
+With the direct HQ–Transit link down, the upper trace reaches WEB-ISP in five hops via R-BR. The lower trace returns to four hops after that link is restored.
 
 ![Both traceroutes to WEB-ISP, with five hops during failover and four after recovery](images/isp-failover.png)
 
@@ -127,8 +129,14 @@ The upper trace reaches the same server in five hops via R-BR. The lower trace r
 - **ACL placement.** Applying the ACL inbound on Gi0/0.20 kept the access policy in effect when the WAN path changed. The tests confirmed that Operations traffic to the branch portal was blocked and traffic to WEB-ISP was allowed.
 - **Client and router verification.** The DHCP binding confirmed the branch PC’s address. The PAT table showed how R-TRANSIT translated that PC’s TCP connection to WEB-ISP.
 
-This simulation uses one ISP uplink. The tests show reachability after routing settled. Convergence time, throughput, and packet loss during the transition were outside the scope.
+### Lab limitations
+
+R-TRANSIT uses the private IP address `10.0.0.13` for PAT on the link to the simulated ISP. The translation demonstrates reachability within the lab. Public IPv4 egress was outside the scope.
+
+The lab has a single Transit–ISP uplink. The failover test covers the internal HQ–Transit link and verifies reachability after OSPF settles. Convergence time, throughput, and packet loss during the transition were outside the scope.
 
 ## Open the lab
+
+> **Startup configuration verification pending.** Open the `.pkt` in Cisco Packet Tracer and compare `show startup-config` with `show running-config` on each router and switch. From privileged EXEC mode, save the intended configuration with `copy running-config startup-config` or `write memory`. Save the `.pkt`, reopen it, then repeat the routing and web access checks below.
 
 Download [HQ-Branch-OSPF-Failover-Final.pkt](HQ-Branch-OSPF-Failover-Final.pkt) from this repository and open it in Cisco Packet Tracer. Start with `show ip route` on R-HQ and R-BR, then open `http://203.0.113.10` from PC-BR and check `show ip nat translations` on R-TRANSIT. The [verification command list](configuration.md#verification-commands) maps the other checks to their devices.
